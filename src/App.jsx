@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls, Float, MeshDistortMaterial, Sphere } from "@react-three/drei";
 import { TypeAnimation } from "react-type-animation";
@@ -6,11 +6,12 @@ import { FaGithub, FaLinkedin, FaEnvelope } from "react-icons/fa";
 import { motion } from "framer-motion";
 import emailjs from "@emailjs/browser";
 
-// ✅ REMOVED: import { div, h1 } from "framer-motion/m" — this caused a runtime crash
-
 const EMAILJS_SERVICE_ID  = "service_yzqo6fb";
 const EMAILJS_TEMPLATE_ID = "template_e0b4g1r";
 const EMAILJS_PUBLIC_KEY  = "Htw_v46FX3sac9au4";
+
+const NAV_ITEMS = ["About", "Experience", "Skills", "Projects", "Contact"];
+const PROJECT_FILTERS = ["All", "Full-Stack", "Next.js", "AI & UI"];
 
 /* ── THEME ─────────────────────────────────────────────── */
 const T = {
@@ -57,14 +58,14 @@ function HelixOrb() {
       <Sphere args={[0.35, 32, 32]}>
         <MeshDistortMaterial color="#c8a96e" emissive="#c8a96e" emissiveIntensity={1.5} distort={0.45} speed={2} roughness={0} metalness={0.3} />
       </Sphere>
-      {rings.map(({ x, y, z, col }) => (
-        <mesh key={"a"+y} position={[x, y, z]}>
+      {rings.map(({ x, y, z, col, i }) => (
+        <mesh key={"a"+i} position={[x, y, z]}>
           <sphereGeometry args={[0.075, 12, 12]} />
           <meshStandardMaterial color={col} emissive={col} emissiveIntensity={2.5} roughness={0} />
         </mesh>
       ))}
-      {innerRings.map(({ x, y, z }) => (
-        <mesh key={"b"+y} position={[x, y, z]}>
+      {innerRings.map(({ x, y, z, i }) => (
+        <mesh key={"b"+i} position={[x, y, z]}>
           <sphereGeometry args={[0.06, 12, 12]} />
           <meshStandardMaterial color="#d4c5a9" emissive="#d4c5a9" emissiveIntensity={1.8} roughness={0} />
         </mesh>
@@ -93,10 +94,19 @@ function HelixOrb() {
   );
 }
 
+function createParticlePositions(count) {
+  const arr = new Float32Array(count * 3);
+  for (let i = 0; i < arr.length; i++) {
+    const s = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+    arr[i] = ((s - Math.floor(s)) - 0.5) * 12;
+  }
+  return arr;
+}
+
 function ParticlesField() {
   const ref = useRef();
   const count = 60;
-  const positions = useRef(Float32Array.from({ length: count * 3 }, () => (Math.random()-0.5)*12));
+  const positions = useMemo(() => createParticlePositions(count), []);
   useFrame((state) => {
     if (ref.current) {
       ref.current.rotation.y = state.clock.elapsedTime * 0.04;
@@ -106,7 +116,7 @@ function ParticlesField() {
   return (
     <points ref={ref}>
       <bufferGeometry>
-        <bufferAttribute attach="attributes-position" count={count} array={positions.current} itemSize={3} />
+        <bufferAttribute attach="attributes-position" count={count} array={positions} itemSize={3} />
       </bufferGeometry>
       <pointsMaterial size={0.06} color="#d4c5a9" transparent opacity={0.5} />
     </points>
@@ -115,18 +125,133 @@ function ParticlesField() {
 
 /* ── DATA ─────────────────────────────────────────────────── */
 const skillGroups = [
-  { icon:"⬡", label:"Frontend", color:T.cyan,   skills:["React.js","HTML5 / CSS3","JavaScript","Tailwind CSS"], desc:"Pixel-perfect UIs with modern tooling" },
-  { icon:"◈", label:"Backend",  color:T.purple, skills:["Node.js","Express.js","REST APIs","WebSockets"],        desc:"Scalable server-side architecture" },
-  { icon:"◎", label:"Database", color:T.accent, skills:["MongoDB","Mongoose","Redis basics","Firebase"],         desc:"Reliable data storage & retrieval" },
-  { icon:"◆", label:"DevTools", color:T.beige,  skills:["Git / GitHub","Postman","VS Code","Linux CLI"],         desc:"Developer workflow & deployment" },
+  { icon:"⬡", label:"Frontend",  color:T.cyan,   skills:["React.js","Tailwind CSS","Redux Toolkit","Responsive Design"], desc:"Reusable, performant UIs with modern tooling" },
+  { icon:"◈", label:"Backend",   color:T.purple, skills:["Node.js","Express.js","REST APIs","JWT Authentication"],    desc:"Scalable server-side logic & auth systems" },
+  { icon:"◎", label:"Languages", color:T.accent, skills:["JavaScript","C++","HTML5","CSS3"],                          desc:"Core programming & web fundamentals" },
+  { icon:"◆", label:"DB & Tools",color:T.beige,  skills:["MongoDB","Git / GitHub","Postman","Vercel"],                desc:"Database design, API testing & deployment" },
+];
+
+const experiences = [
+  {
+    role: "MERN Stack Developer Intern",
+    company: "Cozmotec",
+    mode: "On-site",
+    period: "September 2026 – Present",
+    color: T.cyan,
+    points: [
+      "Developed and maintained full-stack web applications using MongoDB, Express.js, React.js, and Node.js.",
+      "Built and integrated REST APIs, implemented backend business logic, and connected frontend components with database services.",
+      "Worked on authentication, CRUD operations, API integration, and debugging to improve application functionality and reliability.",
+    ],
+  },
+  {
+    role: "MERN Stack Developer Intern",
+    company: "DB Vertex",
+    period: "February 2026 – August 2026",
+    color: T.purple,
+    points: [
+      "Developed responsive and scalable web applications using React.js, JavaScript, HTML, and CSS.",
+      "Worked with REST APIs, authentication systems, and backend-integrated web applications.",
+      "Collaborated with the development team using Git, GitHub, and agile development practices.",
+    ],
+  },
+  {
+    role: "Frontend Developer Intern",
+    company: "Value Vertex",
+    mode: "Remote",
+    period: "June 2025 – August 2025",
+    color: T.accent,
+    points: [
+      "Developed responsive user interfaces using React.js, HTML, CSS, and JavaScript.",
+      "Built Login and Signup forms with frontend validation and error handling.",
+      "Integrated frontend applications with REST APIs for dynamic data rendering.",
+      "Collaborated with the development team using Git and GitHub.",
+    ],
+  },
+];
+
+const education = [
+  {
+    school: "Gyan Ganga College of Technology",
+    degree: "B.Tech in Computer Science and Engineering",
+    location: "Jabalpur, Madhya Pradesh",
+    period: "Aug 2021 – May 2025",
+    color: T.cyan,
+  },
+  {
+    school: "Govt Senior Secondary School Kushner",
+    degree: "Higher Secondary (PCM) – 80%",
+    location: "Jabalpur, Madhya Pradesh",
+    period: "2020 – 2021",
+    color: T.accent,
+  },
+];
+
+const certifications = [
+  { name: "IT Essentials: PC Hardware and Software", issuer: "Cisco Networking Academy", color: T.cyan },
+  { name: "Networking Essentials", issuer: "Cisco Networking Academy", color: T.purple },
 ];
 
 const projects = [
+  {
+    title:"OS Clinic Management System",
+    tag:"Full-Stack · 2026",
+    stack:["React.js","Redux Toolkit","Tailwind CSS","Node.js","MongoDB","Socket.IO"],
+    desc:"Clinic management platform with Admin/User panels, appointment booking, patient & doctor management, role-based authorization, Socket.IO real-time chat, Cloudinary uploads, and Razorpay payments.",
+    link:"https://pearlines-frontend-admin-tdhr.onrender.com",
+    color:T.cyan
+  },
+
+  { 
+    title:"DevConnect",
+    tag:"Developer Platform · 2026",
+    stack:["React.js","Next.js","Node.js","Express.js","MongoDB"],
+    desc:"Developer platform for personalized profiles and professional/social links with dynamic Next.js routing, protected routes, Axios integration, and performance optimization using React.memo, useMemo, and useCallback.",
+    link:"https://dev-connect-wheat.vercel.app/",
+    color:T.purple
+  },
+
   { 
     title:"Car Rental System",
+    tag:"Full-Stack · 2025",
+    stack:["MongoDB","Express.js","React.js","Node.js","JWT"],
+    desc:"Full-stack rental platform with booking management, REST APIs, JWT authentication, CRUD operations, dynamic search, Mongoose schemas, and ImageKit.io image optimization.",
+    color:T.accent
+  },
+
+  { 
+    title:"Restaurant Web App",
     tag:"Full-Stack",
-    stack:["React","Node","MongoDB","Express"],
-    desc:"End-to-end vehicle booking platform with real-time availability, auth, and admin dashboard.",
+    stack:["React","Node.js","Express","MongoDB"],
+    desc:"A full-stack restaurant web application featuring menu browsing, smooth ordering flows, and a responsive dining interface.",
+    link:"https://restaurant-frontend-5zdk.onrender.com/",
+    color:T.cyan
+  },
+
+  { 
+    title:"Company Testimonials",
+    tag:"Full-Stack",
+    stack:["React","Node.js","Express","MongoDB"],
+    desc:"A testimonial management platform for showcasing verified client feedback and company reviews with a clean, responsive layout.",
+    link:"https://company-testimonial.onrender.com/",
+    color:T.purple
+  },
+
+  { 
+    title:"Service Booking App",
+    tag:"Full-Stack",
+    stack:["React","Node.js","Express","MongoDB"],
+    desc:"A complete service booking platform where users can browse services, book appointments, and manage bookings.",
+    link:"https://service-app-new.vercel.app/",
+    color:T.accent
+  },
+
+  { 
+    title:"Todo App (Next.js)",
+    tag:"Next.js",
+    stack:["Next.js","React","API Routes"],
+    desc:"A modern Todo application built using Next.js with API routes, dynamic rendering, and efficient state management.",
+    link:"https://todo-using-next-js.vercel.app/",
     color:T.cyan
   },
 
@@ -143,33 +268,6 @@ const projects = [
     tag:"UI/UX",
     stack:["React","Context API","CSS3"],
     desc:"Feature-complete music player UI with queue management, animated playback controls and search.",
-    color:T.accent
-  },
-
-  { 
-    title:"Service Booking App",
-    tag:"Full-Stack",
-    stack:["React","Node.js","Express","MongoDB"],
-    desc:"A complete service booking platform where users can browse services, book appointments, and manage bookings.",
-    link:"https://service-app-new.vercel.app/",
-    color:T.cyan
-  },
-
-  { 
-    title:"Todo App (Next.js)",
-    tag:"Next.js",
-    stack:["Next.js","React","API Routes"],
-    desc:"A modern Todo application built using Next.js with API routes, dynamic rendering, and efficient state management.",
-    link:"https://todo-using-next-js.vercel.app/",
-    color:T.purple
-  },
-
-  { 
-    title:"DevConnect",
-    tag:"Developer Platform",
-    stack:["Next.js","NextAuth","MongoDB","Tailwind CSS"],
-    desc:"A modern developer link-sharing platform where users can manage GitHub, LinkedIn, Portfolio, Resume, and personal profile links with secure authentication.",
-    link:"https://dev-connect-wheat.vercel.app/",
     color:T.accent
   },
 ];
@@ -211,7 +309,7 @@ function ContactForm({ isMobile }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFields(prev => ({ ...prev, [name]: value }));
-    if (status === "error") setStatus("idle");
+    if (status === "error" || status === "success") setStatus("idle");
   };
 
   const validate = () => {
@@ -223,39 +321,35 @@ function ContactForm({ isMobile }) {
   };
 
   const handleSubmit = async () => {
-  const err = validate();
-  if (err) {
-    setErrorMsg(err);
-    setStatus("error");
-    return;
-  }
+    const err = validate();
+    if (err) {
+      setErrorMsg(err);
+      setStatus("error");
+      return;
+    }
 
-  setStatus("sending");
+    setStatus("sending");
 
-  try {
-    const result = await emailjs.send(
-      "service_yzqo6fb",      // Your Service ID
-      "template_e0b4g1r",     // Your Template ID
-      {
-        from_name: fields.name,
-        from_email: fields.email,
-        message: fields.message,
-        to_email: "kewataditya31@gmail.com" // Add this to match template
-      },
-      "Htw_v46FX3sac9au4"     // Your Public Key
-    );
+    try {
+      await emailjs.send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
+        {
+          from_name: fields.name.trim(),
+          from_email: fields.email.trim(),
+          message: fields.message.trim(),
+          to_email: "kewataditya31@gmail.com",
+        },
+        EMAILJS_PUBLIC_KEY
+      );
 
-    console.log("SUCCESS!", result.status, result.text);
-    setStatus("success");
-    setFields({ name: "", email: "", message: "" });
-
-  } catch (error) {
-    console.error("FAILED...", error);
-    setErrorMsg(`Failed to send: ${error.text || error.message || 'Unknown error'}`);
-    setStatus("error");
-  }
-
-};
+      setStatus("success");
+      setFields({ name: "", email: "", message: "" });
+    } catch {
+      setErrorMsg("Unable to send message right now. Please try again or email directly.");
+      setStatus("error");
+    }
+  };
 
   const btnLabel = status === "sending" ? "Sending…" : status === "success" ? "✓ Sent!" : "Send Message ↗";
   const btnBg = status === "success"
@@ -279,6 +373,7 @@ function ContactForm({ isMobile }) {
       className="contact-input"
       placeholder="Your name"
       name="name"
+      maxLength={100}
       value={fields.name}
       onChange={handleChange}
       disabled={status === "sending"}
@@ -290,6 +385,7 @@ function ContactForm({ isMobile }) {
       placeholder="Your email"
       type="email"
       name="email"
+      maxLength={150}
       value={fields.email}
       onChange={handleChange}
       disabled={status === "sending"}
@@ -300,6 +396,7 @@ function ContactForm({ isMobile }) {
       className="contact-input"
       placeholder="Your message..."
       name="message"
+      maxLength={2000}
       value={fields.message}
       onChange={handleChange}
       disabled={status === "sending"}
@@ -368,7 +465,7 @@ function ContactForm({ isMobile }) {
 
     <p style={{ color: T.muted, fontSize: ".72rem", textAlign: "center", lineHeight: 1.6 }}>
       Or email directly:{" "}
-      <a href="#contact" style={{ color: T.accent, textDecoration: "none" }}>
+      <a href="mailto:kewataditya31@gmail.com" style={{ color: T.accent, textDecoration: "none" }}>
         kewataditya31@gmail.com
       </a>
     </p>
@@ -379,116 +476,57 @@ function ContactForm({ isMobile }) {
   );
 }
 
-/* ── GLOBAL CSS ───────────────────────────────────────────── */
-const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Fira+Code:wght@300;400;500&display=swap');
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:${T.bg};color:${T.text};font-family:'Syne',sans-serif;overflow-x:hidden}
-::-webkit-scrollbar{width:4px}
-::-webkit-scrollbar-track{background:${T.bg}}
-::-webkit-scrollbar-thumb{background:${T.border};border-radius:2px}
-.mono{font-family:'Fira Code',monospace}
-.grid-bg{
-  background-image:linear-gradient(${T.border}44 1px,transparent 1px),
-  linear-gradient(90deg,${T.border}44 1px,transparent 1px);
-  background-size:60px 60px;
+/* ── PROJECT CATEGORY HELPER ──────────────────────────────── */
+function matchesFilter(project, filter) {
+  if (filter === "All") return true;
+  if (filter === "Full-Stack") return project.tag.includes("Full-Stack") || project.tag.includes("Developer Platform");
+  if (filter === "Next.js") return project.tag.includes("Next.js") || project.stack.some(s => s.toLowerCase().includes("next"));
+  if (filter === "AI & UI") return project.tag.includes("AI") || project.tag.includes("UI/UX");
+  return true;
 }
-.card-3d{
-  background:${T.card};border:1px solid ${T.border};border-radius:16px;
-  position:relative;transform-style:preserve-3d;overflow:hidden;
-}
-.contact-card {
-  transform-style: flat !important;
-  overflow: visible !important;
-} 
-.contact-input {
-  position: relative;
-  z-index: 10;
-}
-.card-3d::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 60%,${T.accentGlow});opacity:0;transition:opacity .4s;border-radius:inherit}
-.card-3d::after{ content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,${T.accent}88,transparent);transform:scaleX(0);transition:transform .4s;transform-origin:left}
-.card-3d:hover{border-color:${T.accent}66;box-shadow:0 20px 48px -12px rgba(0,0,0,.8),0 0 0 1px ${T.accent}22,0 0 32px -8px ${T.accent}33}
-.card-3d:hover::before{opacity:1}
-.card-3d:hover::after{transform:scaleX(1)}
-.nav-link{position:relative;color:${T.beigeDim};text-decoration:none;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;padding:4px 0;transition:color .3s}
-.nav-link::after{content:'';position:absolute;bottom:-2px;left:0;height:1px;width:0;background:${T.accent};transition:width .3s}
-.nav-link:hover{color:${T.beigeLight}}
-.nav-link:hover::after{width:100%}
-.btn-glow{position:relative;padding:12px 22px;border-radius:10px;font-family:'Fira Code',monospace;font-size:.82rem;letter-spacing:.04em;cursor:pointer;transition:all .3s;border:none;text-decoration:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.btn-primary{background:linear-gradient(135deg,${T.accent},${T.cyan}88);color:${T.bg};font-weight:700}
-.btn-primary:hover{box-shadow:0 0 28px ${T.accent}66,0 8px 20px -4px rgba(0,0,0,.6);transform:translateY(-2px)}
-.btn-outline{background:transparent;border:1px solid ${T.border};color:${T.beige}}
-.btn-outline:hover{border-color:${T.beige}88;background:${T.beige}0d;box-shadow:0 0 18px ${T.beige}22;transform:translateY(-2px)}
-.social-icon{width:42px;height:42px;border-radius:10px;border:1px solid ${T.border};display:flex;align-items:center;justify-content:center;color:${T.beigeDim};text-decoration:none;font-size:1.1rem;transition:all .3s cubic-bezier(.23,1,.32,1)}
-.social-icon:hover{transform:translateY(-4px) scale(1.1);box-shadow:0 10px 20px -4px rgba(0,0,0,.6)}
-.si-github:hover{background:${T.beige};color:${T.bg};border-color:${T.beige}}
-.si-linkedin:hover{background:${T.cyan};color:${T.bg};border-color:${T.cyan}}
-.si-email:hover{background:${T.purple};color:#fff;border-color:${T.purple}}
-.section-label{font-family:'Fira Code',monospace;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:${T.accent};margin-bottom:8px;display:block}
-.dot-pulse{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,.5);animation:pr 1.8s ease-out infinite;display:inline-block}
-@keyframes pr{0%{box-shadow:0 0 0 0 rgba(74,222,128,.5)}70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
-@keyframes spin{to{transform:rotate(360deg)}}
-.chip{padding:2px 10px;border-radius:6px;font-family:'Fira Code',monospace;font-size:.68rem;letter-spacing:.04em;border:1px solid}
-@keyframes float-a{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-20px) rotate(180deg)}}
-@keyframes float-b{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-14px) scale(1.08)}}
-.orb-a{animation:float-a 8s ease-in-out infinite}
-.orb-b{animation:float-b 6s ease-in-out infinite 1s}
-.grad-beige{background:linear-gradient(135deg,${T.beigeLight},${T.accent});-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.grad-cyan{background:linear-gradient(135deg,${T.cyan},${T.purple});-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.corner-deco{position:absolute;width:16px;height:16px;border-color:${T.accent}55;border-style:solid}
-.corner-tl{top:8px;left:8px;border-width:1px 0 0 1px}
-.corner-br{bottom:8px;right:8px;border-width:0 1px 1px 0}
-.project-glow{position:absolute;top:-40%;left:-40%;width:180%;height:180%;border-radius:50%;opacity:0;transition:opacity .5s;pointer-events:none}
-.card-3d:hover .project-glow{opacity:1}
-.contact-input{
-  width:100%;background:${T.surface};border:1px solid ${T.border};
-  border-radius:10px;padding:12px 16px;color:${T.text};
-  font-family:'Syne',sans-serif;font-size:.88rem;
-  outline:none;transition:all .3s;-webkit-appearance:none;
-  display:block; box-sizing:border-box;
-}
-.contact-input::placeholder{color:${T.muted}}
-.contact-input:focus{border-color:${T.accent}88;box-shadow:0 0 0 3px ${T.accent}18}
-.contact-input:disabled{opacity:.5;cursor:not-allowed}
-.footer-link{color:${T.beigeDim};text-decoration:none;transition:color .2s;font-size:.78rem}
-.footer-link:hover{color:${T.beigeLight}}
-.perspective-container{perspective:1000px}
-.hamburger{display:flex;flex-direction:column;gap:5px;cursor:pointer;padding:6px;background:none;border:none;-webkit-tap-highlight-color:transparent}
-.hamburger span{width:22px;height:2px;background:${T.beige};border-radius:2px;transition:all .3s;display:block}
-.mobile-drawer{
-  position:fixed;top:0;right:0;height:100%;width:min(260px,80vw);
-  background:${T.surface};border-left:1px solid ${T.border};
-  z-index:300;padding:80px 28px 40px;
-  display:flex;flex-direction:column;gap:28px;
-  transform:translateX(100%);transition:transform .35s cubic-bezier(.23,1,.32,1);
-  overflow-y:auto;
-}
-.mobile-drawer.open{transform:translateX(0)}
-.mobile-drawer .nav-link{font-size:1.05rem;letter-spacing:.12em}
-.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:299;opacity:0;pointer-events:none;transition:opacity .3s}
-.drawer-overlay.open{opacity:1;pointer-events:all}
-@media(max-width:767px){.card-3d:hover{transform:none!important}}
-`;
 
 /* ── APP ──────────────────────────────────────────────────── */
 export default function App() {
   const [mousePos, setMousePos] = useState({ x:-999, y:-999 });
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const { isMobile, isTablet, w } = useBreakpoint();
+  const [activeSection, setActiveSection] = useState("about");
+  const [scrollPct, setScrollPct] = useState(0);
+  const [showTop, setShowTop] = useState(false);
+  const [projectFilter, setProjectFilter] = useState("All");
+  const { isMobile, isTablet } = useBreakpoint();
+
+  const isDrawerOpen = isMobile && drawerOpen;
 
   useEffect(() => {
-    const s = document.createElement("style");
-    s.textContent = CSS;
-    document.head.appendChild(s);
-    return () => document.head.removeChild(s);
+    document.body.style.overflow = isDrawerOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [isDrawerOpen]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollPct(max > 0 ? Math.min(100, (y / max) * 100) : 0);
+      setShowTop(y > 500);
+
+      let current = "about";
+      for (const item of NAV_ITEMS) {
+        const el = document.getElementById(item.toLowerCase());
+        if (el && el.getBoundingClientRect().top <= 160) {
+          current = item.toLowerCase();
+        }
+      }
+      setActiveSection(current);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => { if (w >= 768) setDrawerOpen(false); }, [w]);
-  useEffect(() => {
-    document.body.style.overflow = drawerOpen ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
-  }, [drawerOpen]);
+  const filteredProjects = useMemo(
+    () => projects.filter(p => matchesFilter(p, projectFilter)),
+    [projectFilter]
+  );
 
   const onMouseMove = useCallback((e) => {
     if (!isMobile) setMousePos({ x: e.clientX, y: e.clientY });
@@ -500,6 +538,9 @@ export default function App() {
 
   return (
     <div onMouseMove={onMouseMove} style={{ minHeight:"100vh", position:"relative" }}>
+
+      {/* Scroll progress bar */}
+      <div className="scroll-progress" style={{ width: `${scrollPct}%` }} />
 
       {/* Cursor spotlight */}
       {!isMobile && (
@@ -513,21 +554,21 @@ export default function App() {
       )}
 
       {/* Drawer overlay */}
-      <div className={"drawer-overlay"+(drawerOpen?" open":"")} onClick={() => setDrawerOpen(false)} />
+      <div className={"drawer-overlay"+(isDrawerOpen?" open":"")} onClick={() => setDrawerOpen(false)} />
 
       {/* Mobile drawer */}
-      <div className={"mobile-drawer"+(drawerOpen?" open":"")}>
-        <button onClick={() => setDrawerOpen(false)} style={{ position:"absolute", top:18, right:18, background:"none", border:"none", color:T.beige, fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
-        {["About","Skills","Projects","Contact"].map(item => (
-          <a key={item} href={"#"+item.toLowerCase()} className="nav-link" onClick={() => setDrawerOpen(false)}>{item}</a>
+      <div className={"mobile-drawer"+(isDrawerOpen?" open":"")}>
+        <button aria-label="Close menu" onClick={() => setDrawerOpen(false)} style={{ position:"absolute", top:18, right:18, background:"none", border:"none", color:T.beige, fontSize:22, cursor:"pointer", lineHeight:1 }}>✕</button>
+        {NAV_ITEMS.map(item => (
+          <a key={item} href={"#"+item.toLowerCase()} className={"nav-link"+(activeSection===item.toLowerCase()?" active":"")} onClick={() => setDrawerOpen(false)}>{item}</a>
         ))}
         <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:8 }}>
           <span className="dot-pulse" /><span className="mono" style={{ fontSize:".68rem", color:T.beigeDim }}>available</span>
         </div>
         <div style={{ marginTop:"auto", display:"flex", gap:10 }}>
-          <a href="https://github.com/Adityacodes07" target="_blank" rel="noreferrer" className="social-icon si-github"><FaGithub /></a>
-          <a href="https://www.linkedin.com/in/aditya-kewat-bb2b38228/" target="_blank" rel="noreferrer" className="social-icon si-linkedin"><FaLinkedin /></a>
-          <a href="#contact" className="social-icon si-email"><FaEnvelope /></a>
+          <a aria-label="GitHub" href="https://github.com/Adityacodes07" target="_blank" rel="noreferrer" className="social-icon si-github"><FaGithub /></a>
+          <a aria-label="LinkedIn" href="https://www.linkedin.com/in/aditya-kewat-bb2b38228/" target="_blank" rel="noreferrer" className="social-icon si-linkedin"><FaLinkedin /></a>
+          <a aria-label="Email" href="#contact" onClick={() => setDrawerOpen(false)} className="social-icon si-email"><FaEnvelope /></a>
         </div>
       </div>
 
@@ -539,8 +580,8 @@ export default function App() {
         </div>
         {!isMobile && (
           <div style={{ display:"flex", gap:isTablet?24:36 }}>
-            {["About","Skills","Projects","Contact"].map(item => (
-              <a key={item} href={"#"+item.toLowerCase()} className="nav-link">{item}</a>
+            {NAV_ITEMS.map(item => (
+              <a key={item} href={"#"+item.toLowerCase()} className={"nav-link"+(activeSection===item.toLowerCase()?" active":"")}>{item}</a>
             ))}
           </div>
         )}
@@ -579,7 +620,7 @@ export default function App() {
               <span className="mono" style={{ color:T.cyan, fontSize:".95rem" }}>$ </span>
               <TypeAnimation sequence={["MERN Stack Developer",2200,"Node.js Engineer",2200,"React Developer",2200]} speed={55} repeat={Infinity} wrapper="span" className="mono" style={{ color:T.beigeLight, fontSize: isMobile?".9rem":"1rem", marginLeft:6 }} />
             </div>
-            <p style={{ color:T.beigeDim, lineHeight:1.8, maxWidth:440, marginBottom:26, fontSize: isMobile?".86rem":".92rem" }}>Building scalable full-stack web applications with modern tooling. Passionate about clean architecture, fast APIs, and delightful UIs.</p>
+            <p style={{ color:T.beigeDim, lineHeight:1.8, maxWidth:440, marginBottom:26, fontSize: isMobile?".86rem":".92rem" }}>MERN Stack Developer Intern at Cozmotec, based in Indore, Madhya Pradesh. Building scalable full-stack web applications with clean REST APIs, secure authentication, and responsive UIs.</p>
             <div style={{ display:"flex", gap:10, marginBottom:24, flexWrap:"wrap", justifyContent: isMobile?"center":"flex-start" }}>
               <a href="/Aditya_Resume.pdf" download className="btn-glow btn-primary"><span>↓</span> Resume</a>
               <a href="#projects" className="btn-glow btn-outline">Projects →</a>
@@ -611,16 +652,16 @@ export default function App() {
               <div className="corner-deco corner-tl" /><div className="corner-deco corner-br" />
               <div style={{ width:56, height:56, borderRadius:14, background:`linear-gradient(135deg,${T.accent}33,${T.cyan}33)`, border:`1px solid ${T.accent}44`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, marginBottom:18 }}>👨‍💻</div>
               <h3 style={{ fontSize:"1.15rem", fontWeight:700, marginBottom:12, color:T.beigeLight }}>MERN Stack Developer</h3>
-              <p style={{ color:T.beigeDim, lineHeight:1.9, marginBottom:14, fontSize:".88rem" }}>I'm a passionate full-stack developer with a strong focus on the MERN ecosystem. Currently working as a Node.js Developer, I enjoy architecting clean backend systems and crafting intuitive, performant frontend experiences.</p>
-              <p style={{ color:T.beigeDim, lineHeight:1.9, fontSize:".88rem" }}>I thrive at the intersection of engineering and design — writing code that's not just functional, but elegant and maintainable.</p>
+              <p style={{ color:T.beigeDim, lineHeight:1.9, marginBottom:14, fontSize:".88rem" }}>I'm a B.Tech CSE graduate from Gyan Ganga College of Technology, based in Indore, Madhya Pradesh. Currently working as a MERN Stack Developer Intern at Cozmotec, I build full-stack web applications, REST APIs, and authentication systems across MongoDB, Express.js, React.js, and Node.js.</p>
+              <p style={{ color:T.beigeDim, lineHeight:1.9, fontSize:".88rem" }}>Across three internships — Cozmotec, DB Vertex, and Value Vertex — I've delivered responsive interfaces, real-time features, CRUD workflows, and API-integrated apps using clean, maintainable code.</p>
               <div style={{ marginTop:20, display:"flex", gap:7, flexWrap:"wrap" }}>
-                {["Open Source","Problem Solver","Team Player","Fast Learner"].map(t => (
+                {["MERN Stack","REST APIs","Authentication","Agile Collaboration","Fast Learner"].map(t => (
                   <span key={t} className="chip" style={{ color:T.accent, borderColor:`${T.accent}44`, background:`${T.accent}0d` }}>{t}</span>
                 ))}
               </div>
             </TiltCard>
             <div style={{ display:"grid", gridTemplateColumns: isMobile?"repeat(3,1fr)":"1fr", gap:14 }}>
-              {[{ value:"Fresher", label:"2 Month Intern", color:T.cyan },{ value:"10+", label:"Projects", color:T.purple },{ value:"MERN", label:"Core Stack", color:T.accent }].map(({ value, label, color }) => (
+              {[{ value:"3", label:"Internships", color:T.cyan },{ value:"9+", label:"Projects", color:T.purple },{ value:"MERN", label:"Core Stack", color:T.accent }].map(({ value, label, color }) => (
                 <TiltCard key={label} style={{ padding: isMobile?16:22 }}>
                   <div style={{ fontSize: isMobile?"1.5rem":"2.1rem", fontWeight:800, color, marginBottom:4 }}>{value}</div>
                   <div style={{ color:T.beigeDim, fontSize:".78rem", letterSpacing:".04em" }}>{label}</div>
@@ -631,11 +672,79 @@ export default function App() {
         </motion.div>
       </section>
 
-      {/* ════ SKILLS ════ */}
-      <section id="skills" style={{ padding:`${secPY} ${px}`, background:`${T.surface}88` }}>
+      {/* ════ EXPERIENCE & EDUCATION ════ */}
+      <section id="experience" style={{ padding:`${secPY} ${px}`, background:`${T.surface}88` }}>
         <motion.div initial={{ opacity:0, y:40 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }} transition={{ duration:.8 }}>
-          <span className="section-label">// 02. what I work with</span>
-          <h2 style={{ fontSize:h2sz, fontWeight:800, marginBottom:32 }}><span className="grad-cyan">Skills</span></h2>
+          <span className="section-label">// 02. career & education</span>
+          <h2 style={{ fontSize:h2sz, fontWeight:800, marginBottom:32 }}><span className="grad-cyan">Experience</span></h2>
+          <div style={{ display:"grid", gridTemplateColumns: isMobile?"1fr": isTablet?"1fr":"repeat(3,1fr)", gap:18, marginBottom:48 }}>
+            {experiences.map(({ role, company, mode, period, color, points }, i) => (
+              <motion.div key={company+period} initial={{ opacity:0, y:50 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }} transition={{ duration:.6, delay:i*.1 }}>
+                <TiltCard style={{ padding: isMobile?22:26, height:"100%", display:"flex", flexDirection:"column" }}>
+                  <div className="project-glow" style={{ background:`radial-gradient(circle at 30% 30%,${color}14,transparent)` }} />
+                  <div className="corner-deco corner-tl" /><div className="corner-deco corner-br" />
+                  <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:8, marginBottom:12, flexWrap:"wrap" }}>
+                    {mode && <span className="chip mono" style={{ color, borderColor:`${color}44`, background:`${color}12`, padding:"3px 10px" }}>{mode}</span>}
+                    <span className="mono" style={{ fontSize:".68rem", color:T.muted }}>{period}</span>
+                  </div>
+                  <h3 style={{ fontSize:"1.02rem", fontWeight:700, color:T.beigeLight, marginBottom:4 }}>{role}</h3>
+                  <div className="mono" style={{ fontSize:".78rem", color:T.accent, marginBottom:14 }}>{company}</div>
+                  <ul style={{ listStyle:"none", display:"flex", flexDirection:"column", gap:9, padding:0, margin:0, flex:1 }}>
+                    {points.map(pt => (
+                      <li key={pt} style={{ color:T.beigeDim, fontSize:".82rem", lineHeight:1.7, display:"flex", gap:8 }}>
+                        <span style={{ color, flexShrink:0 }}>–</span>
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </TiltCard>
+              </motion.div>
+            ))}
+          </div>
+
+          <div style={{ display:"grid", gridTemplateColumns: isMobile?"1fr":"1.3fr 1fr", gap:18 }}>
+            <div>
+              <span className="section-label">// education</span>
+              <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
+                {education.map(({ school, degree, location, period, color }) => (
+                  <TiltCard key={school} style={{ padding: isMobile?20:22 }}>
+                    <div className="corner-deco corner-tl" /><div className="corner-deco corner-br" />
+                    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:12, flexWrap:"wrap", marginBottom:6 }}>
+                      <h3 style={{ fontSize:".98rem", fontWeight:700, color:T.beigeLight }}>{school}</h3>
+                      <span className="mono" style={{ fontSize:".68rem", color }}>{period}</span>
+                    </div>
+                    <p style={{ color:T.beigeDim, fontSize:".84rem", marginBottom:4 }}>{degree}</p>
+                    <span className="mono" style={{ fontSize:".7rem", color:T.muted }}>{location}</span>
+                  </TiltCard>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <span className="section-label">// certifications</span>
+              <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
+                {certifications.map(({ name, issuer, color }) => (
+                  <TiltCard key={name} style={{ padding: isMobile?20:22 }}>
+                    <div style={{ display:"flex", alignItems:"flex-start", gap:12 }}>
+                      <span style={{ color, fontSize:"1.1rem", lineHeight:1.3 }}>◆</span>
+                      <div>
+                        <h3 style={{ fontSize:".92rem", fontWeight:700, color:T.beigeLight, marginBottom:4 }}>{name}</h3>
+                        <span className="mono" style={{ fontSize:".72rem", color:T.muted }}>{issuer}</span>
+                      </div>
+                    </div>
+                  </TiltCard>
+                ))}
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* ════ SKILLS ════ */}
+      <section id="skills" style={{ padding:`${secPY} ${px}` }}>
+        <motion.div initial={{ opacity:0, y:40 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }} transition={{ duration:.8 }}>
+          <span className="section-label">// 03. what I work with</span>
+          <h2 style={{ fontSize:h2sz, fontWeight:800, marginBottom:32 }}><span className="grad-beige">Skills</span></h2>
           <div className="perspective-container" style={{ display:"grid", gridTemplateColumns: isMobile?"1fr": isTablet?"repeat(2,1fr)":"repeat(4,1fr)", gap:16 }}>
             {skillGroups.map(({ icon, label, color, skills, desc }, i) => (
               <motion.div key={label} initial={{ opacity:0, y:50 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }} transition={{ duration:.6, delay:i*.1 }}>
@@ -659,7 +768,7 @@ export default function App() {
             ))}
           </div>
           <div style={{ marginTop:30, display:"flex", gap:9, flexWrap:"wrap" }}>
-            {["React.js","Node.js","MongoDB","Express.js","JavaScript","HTML5","CSS3","Git","REST API","Tailwind"].map(tech => (
+            {["React.js","Next.js","Node.js","Express.js","MongoDB","Redux Toolkit","Tailwind CSS","JavaScript","C++","REST APIs","JWT Auth","Socket.IO","Cloudinary","Razorpay","ImageKit.io","Git","GitHub","Antigravity","VS Code","Postman","Vercel","OOP","CRUD Operations","File Handling"].map(tech => (
               <span key={tech} className="chip mono" style={{ padding:"5px 12px", color:T.beigeDim, borderColor:T.border, background:T.card, cursor:"default", transition:"all .2s" }}
                 onMouseEnter={e => { e.target.style.color=T.beigeLight; e.target.style.borderColor=`${T.accent}66`; e.target.style.transform="translateY(-2px)"; }}
                 onMouseLeave={e => { e.target.style.color=T.beigeDim; e.target.style.borderColor=T.border; e.target.style.transform="translateY(0)"; }}
@@ -670,32 +779,55 @@ export default function App() {
       </section>
 
       {/* ════ PROJECTS ════ */}
-      <section id="projects" style={{ padding:`${secPY} ${px}` }}>
+      <section id="projects" style={{ padding:`${secPY} ${px}`, background:`${T.surface}88` }}>
         <motion.div initial={{ opacity:0, y:40 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }} transition={{ duration:.8 }}>
-          <span className="section-label">// 03. what I've built</span>
-          <h2 style={{ fontSize:h2sz, fontWeight:800, marginBottom:32 }}><span className="grad-beige">Projects</span></h2>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end", gap:16, flexWrap:"wrap", marginBottom:28 }}>
+            <div>
+              <span className="section-label">// 04. what I've built</span>
+              <h2 style={{ fontSize:h2sz, fontWeight:800 }}><span className="grad-cyan">Projects</span></h2>
+            </div>
+            <div style={{ display:"flex", gap:8, flexWrap:"wrap" }} role="tablist" aria-label="Filter projects">
+              {PROJECT_FILTERS.map(f => {
+                const count = projects.filter(p => matchesFilter(p, f)).length;
+                return (
+                  <button
+                    key={f}
+                    role="tab"
+                    aria-selected={projectFilter === f}
+                    className={"filter-pill"+(projectFilter===f?" active":"")}
+                    onClick={() => setProjectFilter(f)}
+                  >
+                    {f} <span style={{ opacity:0.65, fontSize:".66rem" }}>({count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div style={{ display:"grid", gridTemplateColumns: isMobile?"1fr": isTablet?"repeat(2,1fr)":"repeat(3,1fr)", gap:18 }}>
-            {projects.map(({ title, tag, stack, desc, color, link }, i) => (
-              <motion.div key={title} initial={{ opacity:0, y:60 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }} transition={{ duration:.7, delay:i*.13 }}
-                style={{ ...(isTablet && i===2 ? { gridColumn:"1 / -1", maxWidth:"50%", margin:"0 auto", width:"100%" } : {}) }}>
-                <TiltCard style={{ padding: isMobile?22:26, display:"flex", flexDirection:"column", height:"100%", minHeight:240 }}>
+            {filteredProjects.map(({ title, tag, stack, desc, color, link }, i) => (
+              <motion.div key={title} layout initial={{ opacity:0, y:40 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }} transition={{ duration:.5, delay:i*.05 }}
+                style={{ ...(isTablet && filteredProjects.length % 2 === 1 && i === filteredProjects.length - 1 ? { gridColumn:"1 / -1", maxWidth:"50%", margin:"0 auto", width:"100%" } : {}) }}>
+                <TiltCard style={{ padding: isMobile?22:26, display:"flex", flexDirection:"column", height:"100%", minHeight:250 }}>
                   <div className="project-glow" style={{ background:`radial-gradient(circle at 30% 30%,${color}14,transparent)` }} />
                   <div className="corner-deco corner-tl" /><div className="corner-deco corner-br" />
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:14 }}>
                     <span className="chip mono" style={{ color, borderColor:`${color}44`, background:`${color}12`, padding:"3px 10px" }}>{tag}</span>
-                    {link
-                      ? <a href={link} target="_blank" rel="noreferrer" style={{ color:T.muted, fontSize:"1.1rem", textDecoration:"none", transition:"color .2s" }} onMouseEnter={e=>e.target.style.color=T.accent} onMouseLeave={e=>e.target.style.color=T.muted}>↗</a>
-                      : <span style={{ color:T.muted, fontSize:"1.1rem" }}>↗</span>
-                    }
+                    {link && (
+                      <a aria-label={`Open ${title} live demo`} href={link} target="_blank" rel="noreferrer" style={{ color:T.muted, fontSize:"1.1rem", textDecoration:"none", transition:"color .2s" }} onMouseEnter={e=>e.target.style.color=T.accent} onMouseLeave={e=>e.target.style.color=T.muted}>↗</a>
+                    )}
                   </div>
                   <h3 style={{ fontSize:"1.1rem", fontWeight:700, color:T.beigeLight, marginBottom:10 }}>{title}</h3>
                   <p style={{ color:T.beigeDim, fontSize:".85rem", lineHeight:1.8, flex:1, marginBottom:18 }}>{desc}</p>
-                  <div style={{ display:"flex", gap:6, flexWrap:"wrap", alignItems:"center" }}>
-                    {stack.map(s => (
-                      <span key={s} className="chip mono" style={{ fontSize:".65rem", padding:"2px 7px", color:T.beigeDim, borderColor:T.border, background:T.surface }}>{s}</span>
-                    ))}
+                  <div style={{ marginTop:"auto", display:"flex", flexDirection:"column", gap:10 }}>
+                    <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+                      {stack.map(s => (
+                        <span key={s} className="chip mono" style={{ fontSize:".65rem", padding:"2px 7px", color:T.beigeDim, borderColor:T.border, background:T.surface }}>{s}</span>
+                      ))}
+                    </div>
                     {link && (
-                      <a href={link} target="_blank" rel="noreferrer" className="btn-glow btn-outline" style={{ marginTop:8, fontSize:".72rem", padding:"5px 12px" }}>Live Demo ↗</a>
+                      <div>
+                        <a href={link} target="_blank" rel="noreferrer" className="btn-glow btn-outline" style={{ fontSize:".72rem", padding:"6px 12px" }}>Live Demo ↗</a>
+                      </div>
                     )}
                   </div>
                 </TiltCard>
@@ -706,10 +838,10 @@ export default function App() {
       </section>
 
       {/* ════ CONTACT ════ */}
-      <section id="contact" style={{ padding:`${secPY} ${px}`, background:`${T.surface}88` }}>
+      <section id="contact" style={{ padding:`${secPY} ${px}` }}>
         <motion.div initial={{ opacity:0, y:40 }} whileInView={{ opacity:1, y:0 }} viewport={{ once:true }} transition={{ duration:.8 }}>
-          <span className="section-label">// 04. get in touch</span>
-          <h2 style={{ fontSize:h2sz, fontWeight:800, marginBottom:12 }}><span className="grad-cyan">Contact</span></h2>
+          <span className="section-label">// 05. get in touch</span>
+          <h2 style={{ fontSize:h2sz, fontWeight:800, marginBottom:12 }}><span className="grad-beige">Contact</span></h2>
           <p style={{ color:T.beigeDim, marginBottom:32, maxWidth:460, lineHeight:1.8, fontSize:".88rem" }}>
             Open to full-time roles, freelance projects, and interesting collaborations.
           </p>
@@ -719,16 +851,27 @@ export default function App() {
                 { icon:"✉", label:"Email",    val:"kewataditya31@gmail.com", href:"mailto:kewataditya31@gmail.com", color:T.purple },
                 { icon:"⌥", label:"GitHub",   val:"Adityacodes07",           href:"https://github.com/Adityacodes07",                    color:T.beige },
                 { icon:"◈", label:"LinkedIn", val:"aditya-kewat",            href:"https://www.linkedin.com/in/aditya-kewat-bb2b38228/", color:T.cyan },
+                { icon:"◎", label:"Location", val:"Indore, Madhya Pradesh",  href:null,                                                  color:T.accent },
               ].map(({ icon, label, val, href, color }) => (
                 <TiltCard key={label} style={{ padding:18 }}>
-                  <a href={href} target="_blank" rel="noreferrer" style={{ display:"flex", alignItems:"center", gap:14, textDecoration:"none" }}>
-                    <div style={{ width:40, height:40, borderRadius:10, background:`${color}1a`, border:`1px solid ${color}33`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:15, color, flexShrink:0 }}>{icon}</div>
-                    <div style={{ minWidth:0, flex:1 }}>
-                      <div style={{ fontSize:".66rem", color:T.muted, marginBottom:2, letterSpacing:".1em", textTransform:"uppercase" }}>{label}</div>
-                      <div className="mono" style={{ color:T.beige, fontSize:".8rem", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{val}</div>
+                  {href ? (
+                    <a href={href} target="_blank" rel="noreferrer" style={{ display:"flex", alignItems:"center", gap:14, textDecoration:"none" }}>
+                      <div style={{ width:40, height:40, borderRadius:10, background:`${color}1a`, border:`1px solid ${color}33`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:15, color, flexShrink:0 }}>{icon}</div>
+                      <div style={{ minWidth:0, flex:1 }}>
+                        <div style={{ fontSize:".66rem", color:T.muted, marginBottom:2, letterSpacing:".1em", textTransform:"uppercase" }}>{label}</div>
+                        <div className="mono" style={{ color:T.beige, fontSize:".8rem", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{val}</div>
+                      </div>
+                      <span style={{ color:T.muted, fontSize:15, flexShrink:0 }}>→</span>
+                    </a>
+                  ) : (
+                    <div style={{ display:"flex", alignItems:"center", gap:14 }}>
+                      <div style={{ width:40, height:40, borderRadius:10, background:`${color}1a`, border:`1px solid ${color}33`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:15, color, flexShrink:0 }}>{icon}</div>
+                      <div style={{ minWidth:0, flex:1 }}>
+                        <div style={{ fontSize:".66rem", color:T.muted, marginBottom:2, letterSpacing:".1em", textTransform:"uppercase" }}>{label}</div>
+                        <div className="mono" style={{ color:T.beige, fontSize:".8rem", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{val}</div>
+                      </div>
                     </div>
-                    <span style={{ color:T.muted, fontSize:15, flexShrink:0 }}>→</span>
-                  </a>
+                  )}
                 </TiltCard>
               ))}
             </div>
@@ -752,6 +895,16 @@ export default function App() {
           </div>
         </div>
       </footer>
+      {/* ════ BACK TO TOP ════ */}
+      {showTop && (
+        <button
+          aria-label="Back to top"
+          className="back-to-top"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          ↑
+        </button>
+      )}
     </div>
   );
 }

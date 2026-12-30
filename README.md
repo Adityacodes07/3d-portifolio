@@ -1,16 +1,27 @@
-# React + Vite
+# 3D Developer Portfolio
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**Demo:** [Open application](https://3d-portifolio-six.vercel.app/)
 
-Currently, two official plugins are available:
+An interactive personal portfolio that combines responsive web design, 3D scenes and motion to present developer skills and projects.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Highlights
+- React Three Fiber and Three.js for interactive 3D visuals
+- Framer Motion for interface animation
+- Responsive layout with Tailwind CSS
+- Project, skill and contact sections
 
-## React Compiler
+## Tech stack
+React, Vite, Three.js, React Three Fiber, Drei, Framer Motion, Tailwind CSS and EmailJS.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run locally
+```bash
+git clone https://github.com/Adityacodes07/3d-portifolio.git
+cd 3d-portifolio
+npm install
+npm run dev
+```
 
-## Expanding the ESLint configuration
+Use `npm run build` to create a production build. Contact functionality may require the appropriate EmailJS configuration.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+---
+Built by [Aditya Kewat](https://github.com/Adityacodes07).
